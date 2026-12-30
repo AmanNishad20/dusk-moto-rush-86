@@ -1010,6 +1010,40 @@
     .speed-card { min-width: 64px; }
     .nitro-card { width: 88px; }
   }
+  .mission-hud { min-width: 150px; }
+  .mission-hud-text { font-size: 11px; white-space: normal; }
+  .mission-bar-track { height: 6px; }
+  .mission-hud.done { animation: mDone 1.2s ease-out; }
+  @keyframes mDone { 0%, 40% { box-shadow: 0 0 0 2px #facc15, 0 0 18px #facc15; } }
+  .mission-card { text-align: left; }
+  .m-row { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: #cbd5e1; }
+  .m-reward { color: #facc15; font-weight: 800; }
+  .m-track { height: 8px; margin: 6px 0; border-radius: 99px; overflow: hidden; background: rgba(255,255,255,.12); }
+  .m-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #facc15); }
+  * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  .shop-head { grid-column: 1 / -1; margin: 8px 0 0; font-size: 14px; color: #7dd3fc; text-align: left; }
+  .gas-touch { transform: scale(1.18); margin: 0 8px; border-color: #86efac; }
+  .mission-card .m-title { font-size: 12px; }
+  .mission-card .m-track { height: 5px; margin: 3px 0; }
+  .mission-hud, .mission-card { display: none !important; }
+  #menu-overlay .btn { white-space: nowrap; }
+  #garage-list { display: block; overflow-y: auto; }
+  .shop-box { border: 2px solid var(--c); border-radius: 14px; padding: 10px; margin-bottom: 16px; background: rgba(255,255,255,.04); }
+  .shop-box .shop-head { font-size: 19px; color: var(--c); margin: 0 0 10px; padding-bottom: 8px; border-bottom: 1px solid var(--c); }
+  .shop-box .garage-grid { max-height: none; overflow: visible; margin: 0; }
+  .shop-box:nth-child(1) { --c: #38bdf8; }
+  .shop-box:nth-child(2) { --c: #f472b6; }
+  .shop-box:nth-child(3) { --c: #facc15; }
+  .shop-box:nth-child(4) { --c: #4ade80; }
+  #menu-overlay #btn-daily, #menu-overlay #btn-garage { min-width: 0; flex: 1 1 130px; padding-left: 6px; padding-right: 6px; font-size: 13px; white-space: normal; }
+  .m-badge { display: inline-block; white-space: nowrap; padding: 1px 6px; border-radius: 99px; background: #e11d48; color: #fff; font-size: 11px; }
+  .callout { font-size: 11px !important; padding: 3px 9px !important; letter-spacing: .02em; }
+  #menu-overlay #btn-play { flex: 1 1 100%; box-sizing: border-box; }
+  .menu-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; margin-bottom: 8px; }
+  #menu-overlay .menu-grid .btn { min-width: 0; width: 100%; box-sizing: border-box; padding: 12px 6px; font-size: 13px; white-space: normal; }
+  #daily-list .bike-card.todo { border: 2px solid #facc15; background: rgba(250,204,21,.12); }
+  #daily-list .bike-card.ready { border: 2px solid #4ade80; }
+  #daily-list .bike-card.claimed { opacity: .5; }
 </style>
 </head>
 <body>
@@ -1032,7 +1066,7 @@
           <div class="sub-stats">
             <span>Best <b id="hud-best">0</b></span>
             <span>Dist <b id="hud-dist">0m</b></span>
-            <span>🪙<b id="hud-coins">0</b></span>
+            <span>💰<b id="hud-coins">0</b></span>
           </div>
         </div>
 
@@ -1045,7 +1079,7 @@
         </div>
 
         <div class="hud-card mission-hud">
-          <div class="hud-label">Mission</div>
+          <div class="hud-label m-row"><span>Mission</span><span id="hud-mission-count">0/5</span></div>
           <div class="mission-hud-text" id="hud-mission-text">Pass 5 Near Misses</div>
           <div class="mission-bar-track">
             <div class="mission-bar-fill" id="hud-mission-bar"></div>
@@ -1096,6 +1130,7 @@
   </div>
   <div class="touch-group">
     <button class="touch-btn" id="touch-brake" aria-label="Brake">▼<span>BRAKE</span></button>
+    <button class="touch-btn gas-touch" id="touch-gas" aria-label="Accelerate">▲<span>GAS</span></button>
     <button class="touch-btn nitro-touch" id="touch-nitro" aria-label="Nitro Boost">⚡<span>NITRO</span></button>
   </div>
 </div>
@@ -1114,14 +1149,11 @@
       </div>
       <div class="best-banner">
         <span class="hud-label">Coin Bank</span>
-        <span class="val" id="menu-coins" style="color:#fde047;">🪙 0</span>
+        <span class="val" id="menu-coins" style="color:#fde047;">💰 0</span>
       </div>
     </div>
 
-    <div class="mission-card">
-      <div class="hud-label" style="color:#7dd3fc;">Active Mission</div>
-      <div class="m-title" id="menu-mission">Pass 5 Near Misses — Reward: +60 Coins</div>
-    </div>
+    <div class="mission-card"></div>
 
     <div class="hud-label" style="text-align:left;">Graphics Preset</div>
     <div class="preset-pills" id="menu-presets">
@@ -1131,12 +1163,11 @@
       <button class="preset-pill" data-preset="high">High</button>
     </div>
 
-    <div class="btn-row" style="margin-bottom:8px;">
-      <button class="btn btn-primary" id="btn-play">RIDE NOW</button>
-      <button class="btn btn-secondary" id="btn-garage">🏍 GARAGE</button>
-    </div>
-    <div class="btn-row">
+    <div class="menu-grid">
+      <button class="btn btn-primary" id="btn-play">🏁 RIDE NOW</button>
+      <button class="btn btn-secondary" id="btn-daily">📅 MISSIONS</button>
       <button class="btn btn-secondary" id="btn-menu-settings">⚙️ SETTINGS</button>
+      <button class="btn btn-secondary" id="btn-garage">🏍 GARAGE</button>
     </div>
 
     <div class="controls-hint">
@@ -1150,12 +1181,21 @@
 </div>
 
 <!-- Garage Overlay -->
+<div class="overlay hidden" id="daily-overlay">
+  <div class="panel garage-panel">
+    <div class="settings-header"><h2>Daily Missions</h2><div style="display:flex;align-items:center;gap:10px"><span class="m-reward" id="daily-coins"></span><button class="icon-btn" id="btn-daily-close" aria-label="Close Missions">✕</button></div></div>
+    <p class="game-sub" id="daily-info"></p>
+    <div class="garage-grid" id="daily-list"></div>
+    <div class="btn-row"><button class="btn btn-primary" id="btn-daily-done">BACK TO MENU</button></div>
+  </div>
+</div>
+
 <div class="overlay hidden" id="garage-overlay">
   <div class="panel garage-panel">
     <div class="settings-header">
       <h2>Bike Garage</h2>
       <div style="display:flex; align-items:center; gap:10px;">
-        <span style="font-size:13px; font-weight:800; color:#fde047;" id="garage-coins">🪙 0</span>
+        <span style="font-size:13px; font-weight:800; color:#fde047;" id="garage-coins">💰 0</span>
         <button class="icon-btn" id="btn-garage-close" aria-label="Close Garage">✕</button>
       </div>
     </div>
@@ -1172,10 +1212,7 @@
   <div class="panel">
     <div class="title-badge">Paused</div>
     <h2 class="game-title" style="font-size:28px;">RACE PAUSED</h2>
-    <div class="mission-card">
-      <div class="hud-label" style="color:#7dd3fc;">Current Mission</div>
-      <div class="m-title" id="pause-mission">Pass 5 Near Misses</div>
-    </div>
+    <div class="mission-card"></div>
     <div class="btn-row" style="margin-bottom:8px;">
       <button class="btn btn-primary" id="btn-resume">RESUME</button>
       <button class="btn btn-secondary" id="btn-pause-restart">RESTART</button>
@@ -1222,6 +1259,8 @@
     </div>
 
     <div class="btn-row">
+      <div class="mission-card" style="width:100%"></div>
+      <button class="btn btn-secondary" id="btn-revive">REVIVE 💰 100</button>
       <button class="btn btn-primary" id="btn-restart">INSTANT RESTART</button>
       <button class="btn btn-secondary" id="btn-go-menu">MAIN MENU</button>
     </div>
@@ -1297,6 +1336,10 @@
           <option value="mid">Raised (Thumb Zone)</option>
           <option value="compact">Inward Compact</option>
         </select>
+      </div>
+      <div class="setting-row">
+        <div><label for="opt-autogas">Auto gas</label><small>Stay at full speed without holding GAS</small></div>
+        <label class="switch"><input type="checkbox" id="opt-autogas"><span class="slider-toggle"></span></label>
       </div>
       <div class="setting-row">
         <div>
@@ -1480,6 +1523,7 @@
     }
   };
 
+  const isMobile = window.matchMedia('(pointer: coarse)').matches;
   const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
   const hwCores = navigator.hardwareConcurrency || 4;
   const isLowEnd = isTouchDevice && hwCores <= 4;
@@ -1490,7 +1534,10 @@
     totalCoins: 0,
     unlockedBikes: ['cruiser'],
     selectedBike: 'cruiser',
-    missionIdx: 0
+    missionIdx: 0,
+    missionCarry: 0,
+    daily: null, streak: 0, lastFull: '',
+    upgrades: {}, paints: [], paint: null, boosts: {}
   };
 
   const settings = {
@@ -1533,6 +1580,8 @@
           if (!progress.unlockedBikes.includes('cruiser')) progress.unlockedBikes.unshift('cruiser');
         }
         if (typeof s.selectedBike === 'string' && BIKES.some(b => b.id === s.selectedBike)) progress.selectedBike = s.selectedBike;
+        ['daily', 'streak', 'lastFull', 'upgrades', 'paints', 'paint', 'boosts'].forEach(k => { if (s[k] !== undefined && s[k] !== null) progress[k] = s[k]; });
+        if (typeof s.missionCarry === 'number') progress.missionCarry = s.missionCarry;
         if (typeof s.missionIdx === 'number') progress.missionIdx = s.missionIdx % MISSIONS.length;
       }
       const rawCfg = localStorage.getItem(STORAGE_KEY_CFG);
@@ -1554,7 +1603,10 @@
   loadPersisted();
 
   function getSelectedBike() {
-    return BIKES.find(b => b.id === progress.selectedBike) || BIKES[0];
+    const b = BIKES.find(x => x.id === progress.selectedBike) || BIKES[0];
+    const u = progress.upgrades;
+    return { ...b, speedMult: b.speedMult * (1 + 0.03 * (u.speed || 0)), nitroRate: b.nitroRate * (1 + 0.15 * (u.nitro || 0)),
+      magnetBonus: b.magnetBonus + 0.4 * (u.magnet || 0), handle: 1 + 0.06 * (u.handle || 0) };
   }
 
   function getCurrentMission() {
@@ -2778,6 +2830,7 @@
     const bk = getSelectedBike();
     bikePaintMat.color.setHex(bk.color);
     bikeAccentMat.color.setHex(bk.accent);
+    if (progress.paint !== null) bikePaintMat.color.setHex(progress.paint);
 
     // Distinct silhouette tweaks per purchased bike
     if (bk.style === 'chopper') {
@@ -2808,6 +2861,7 @@
     } else {
       underglowStrip.visible = false;
     }
+    if (progress.paint !== null) { underglowStrip.visible = true; underglowMat.color.setHex(progress.paint); }
   }
   applySelectedBikeAppearance();
 
@@ -3066,8 +3120,7 @@
   const POWERUP_TYPES = [
     { kind: 'nitro',  color: 0xfbbf24, label: 'NITRO BOOSTER' },
     { kind: 'shield', color: 0x38bdf8, label: 'EXTRA LIFE SHIELD' },
-    { kind: 'magnet', color: 0xf472b6, label: 'COIN MAGNET' },
-    { kind: 'slowmo', color: 0xa78bfa, label: 'SLOW-MOTION' }
+    { kind: 'magnet', color: 0xf472b6, label: 'COIN MAGNET' }
   ];
   const powerupPool = [];
   for (let i = 0; i < 6; i++) {
@@ -3191,7 +3244,7 @@
   /* =========================================================================
      GAME STATE, MISSIONS & DIFFICULTY
      ========================================================================= */
-  const STATE = { MENU: 0, PLAYING: 1, PAUSED: 2, GAMEOVER: 3, GARAGE: 4 };
+  const STATE = { MENU: 0, PLAYING: 1, PAUSED: 2, GAMEOVER: 3, GARAGE: 4, DAILY: 5 };
   let gameState = STATE.MENU;
   let settingsReturnState = STATE.MENU;
 
@@ -3224,26 +3277,178 @@
     missionBase.comboPeak = 1;
   }
 
-  function getMissionProgress() {
-    const m = getCurrentMission();
-    let cur = 0;
-    if (m.type === 'nearmiss') cur = Math.max(0, game.nearMisses - missionBase.nearmiss);
-    else if (m.type === 'coins') cur = Math.max(0, game.coins - missionBase.coins);
-    else if (m.type === 'dist') cur = Math.max(0, Math.floor(game.distance - missionBase.dist));
-    else if (m.type === 'combo') cur = missionBase.comboPeak;
-    return { m, cur, pct: Math.min(100, (cur / m.target) * 100) };
+  let runBanked = true, bankedCoins = 0, revived = false;
+  const last = { nearmiss: 0, coins: 0, dist: 0 };
+  // [type, target, text, reward, mustBeDoneInOneRide]
+  const POOL = [
+    ['dist',1000,'Ride 1000 m',50,true],
+    ['nearmiss',2,'Pass 2 near misses',50,true],
+    ['combo',10,'Hit a x10 combo',120,true],
+    ['nearmiss',5,'Pass 5 near misses',120,true],
+    ['coins',150,'Collect 150 coins',250,false],
+    ['nearmiss',50,'Pass 50 near misses',250,false]
+  ];
+  const TIERS = ['Simple', 'Simple', 'Medium', 'Medium', 'Hard', 'Hard'];
+  const dayKey = (off = 0) => { const d = new Date(); d.setDate(d.getDate() + off); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+
+  function getDaily() {
+    if (!progress.daily || progress.daily.date !== dayKey() || progress.daily.v !== 2) {
+      progress.daily = { v: 2, date: dayKey(), p: [0, 0, 0, 0, 0, 0], claimed: [false, false, false, false, false, false] };
+    }
+    return progress.daily;
   }
+  function dailyList() {
+    const d = getDaily();
+    return POOL.map(([type, target, text, reward, single], i) => {
+      const cur = Math.min(target, Math.floor(d.p[i]));
+      return { i, type, target, reward, single, cur, text, done: cur >= target, claimed: d.claimed[i], pct: cur / target * 100 };
+    });
+  }
+  function getMissionProgress() {
+    const list = dailyList(), m = list.find(x => !x.done) || list[0];
+    return { m, cur: m.cur, pct: m.pct };
+  }
+  function resetMissionBaseline() { last.nearmiss = last.coins = last.dist = 0; }
 
   function checkMissionComplete() {
-    const { m, cur } = getMissionProgress();
-    if (cur >= m.target) {
-      progress.totalCoins += m.reward;
-      progress.missionIdx = (progress.missionIdx + 1) % MISSIONS.length;
-      resetMissionBaseline();
-      saveProgress();
-      AudioEngine.playLevelUp();
-      spawnCallout(`MISSION COMPLETE! +${m.reward} 🪙`, 'coin');
-    }
+    const now = { nearmiss: game.nearMisses, coins: game.coins, dist: game.distance };
+    const d = getDaily();
+    dailyList().forEach(m => {
+      if (m.done) return;
+      d.p[m.i] = m.type === 'combo' ? Math.max(d.p[m.i], game.combo) : m.single ? Math.max(d.p[m.i], now[m.type]) : d.p[m.i] + now[m.type] - last[m.type];
+      if (Math.floor(d.p[m.i]) >= m.target) {
+        bumpStreak();
+        saveProgress();
+        AudioEngine.playLevelUp();
+        spawnCallout('DAILY MISSION DONE! Claim it from the menu', 'coin');
+      }
+    });
+    Object.assign(last, now);
+  }
+
+  function bumpStreak() {
+    if (progress.lastFull === dayKey()) return;
+    progress.streak = progress.lastFull === dayKey(-1) ? progress.streak + 1 : 1;
+    progress.lastFull = dayKey();
+    const bonus = Math.min(100, 10 * progress.streak);
+    progress.totalCoins += bonus;
+    saveProgress();
+    showToast(`Streak ${progress.streak}! +${bonus} coins`);
+  }
+
+  function bankRun() {
+    if (runBanked) return;
+    progress.totalCoins += game.coins - bankedCoins;
+    bankedCoins = game.coins;
+    progress.highScore = Math.max(progress.highScore, Math.floor(game.score));
+    runBanked = true;
+    saveProgress();
+  }
+
+  const missionRow = m => `<div class="m-row"><span class="m-title">${m.text}</span><span class="m-reward">+${m.reward} 💰</span></div>
+    <div class="m-track"><div class="m-fill" style="width:${m.pct}%"></div></div>
+    <div class="m-row"><span>${m.cur} / ${m.target}</span><span>${m.claimed ? 'Claimed' : m.done ? 'Ready to claim' : ''}</span></div>`;
+
+  function renderMissionCards() {
+    const html = dailyList().map(missionRow).join('');
+    document.querySelectorAll('.mission-card').forEach(c => { c.innerHTML = html; });
+    const ready = dailyList().filter(m => m.done && !m.claimed).length;
+    el('btn-daily').innerHTML = '📅 MISSIONS' + (ready ? ` <span class="m-badge">🎁 ${ready}</span>` : '');
+  }
+
+  function renderDaily() {
+    const list = el('daily-list');
+    if (dailyList().some(m => m.done)) bumpStreak();
+    const streak = progress.lastFull === dayKey() || progress.lastFull === dayKey(-1) ? progress.streak : 0;
+    el('daily-info').textContent = `New missions at midnight. Finish at least 1 mission a day to grow your streak. Streak: ${streak} day(s).`;
+    el('daily-coins').textContent = `💰 ${progress.totalCoins}`;
+    list.innerHTML = '';
+    dailyList().forEach(m => {
+      const card = document.createElement('div');
+      card.className = 'bike-card ' + (!m.done ? 'todo' : m.claimed ? 'claimed' : 'ready');
+      card.innerHTML = `<div class="bike-perk">${TIERS[m.i]} · ${m.single ? 'in one ride' : 'adds up across today’s rides'}</div>` + missionRow(m);
+      card.appendChild(shopButton(m.claimed ? 'CLAIMED' : 'CLAIM', !m.done || m.claimed, () => {
+        const d = getDaily();
+        d.claimed[m.i] = true;
+        progress.totalCoins += m.reward;
+        saveProgress(); AudioEngine.playLevelUp(); renderDaily();
+      }));
+      list.appendChild(card);
+    });
+  }
+
+  function shopButton(label, disabled, onClick) {
+    const b = document.createElement('button');
+    b.className = 'btn btn-small ' + (disabled ? 'btn-secondary' : 'btn-primary');
+    b.textContent = label; b.disabled = disabled;
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  // Shop: upgrades, colours and one-run boosts
+  const UPGRADES = { speed: ['Engine', '+3% speed'], nitro: ['Nitro tank', '+15% refill'], handle: ['Handling', '+6% steering'], magnet: ['Magnet', 'wider coin pull'] };
+  const PAINTS = [['Stock', null], ['Ruby', 0xdc2626], ['Lime', 0x84cc16], ['Violet', 0x7c3aed], ['Gold', 0xeab308], ['Pearl', 0xf8fafc]];
+  const BOOSTS = { shield: ['Start shield', 60], double: ['Double coins', 120] };
+
+  function buy(cost, apply) {
+    if (progress.totalCoins < cost) { showToast(`Need ${cost - progress.totalCoins} more coins!`); return; }
+    progress.totalCoins -= cost;
+    apply();
+    saveProgress(); AudioEngine.playLevelUp(); applySelectedBikeAppearance(); renderGarage();
+  }
+  function renderShop(list) {
+    const head = t => { const h = document.createElement('h3'); h.className = 'shop-head'; h.textContent = t; list.appendChild(h); };
+    const card = (title, sub, btn) => {
+      const c = document.createElement('div'); c.className = 'bike-card';
+      c.innerHTML = `<div class="bike-name">${title}</div><div class="bike-perk">${sub}</div>`;
+      c.appendChild(btn); list.appendChild(c);
+    };
+    head('🔧 Upgrades (all bikes)');
+    Object.entries(UPGRADES).forEach(([k, [name, effect]]) => {
+      const lv = progress.upgrades[k] || 0, cost = 100 * (lv + 1);
+      card(name, `${'⭐'.repeat(lv)}${'☆'.repeat(5 - lv)} · ${effect} per level`,
+        shopButton(lv >= 5 ? 'MAXED' : `UPGRADE 💰 ${cost}`, lv >= 5, () => buy(cost, () => { progress.upgrades[k] = lv + 1; })));
+    });
+    head('🎨 Paint and glow');
+    PAINTS.forEach(([name, color]) => {
+      const owned = color === null || progress.paints.includes(name), on = progress.paint === color;
+      card(name, color === null ? 'Original colours' : `<span style="color:#${color.toString(16).padStart(6, '0')}">●●●</span>`,
+        shopButton(on ? 'EQUIPPED' : owned ? 'SELECT' : 'BUY 💰 150', on, () => buy(owned ? 0 : 150, () => {
+          if (!owned) progress.paints.push(name);
+          progress.paint = color;
+        })));
+    });
+    head('🚀 Boosts for your next run');
+    Object.entries(BOOSTS).forEach(([k, [name, cost]]) => {
+      card(name, `You have ${progress.boosts[k] || 0} · one used per run`,
+        shopButton(`BUY 💰 ${cost}`, false, () => buy(cost, () => { progress.boosts[k] = (progress.boosts[k] || 0) + 1; })));
+    });
+  }
+
+  function boxSections(list) {
+    let box, grid;
+    [...list.children].forEach(node => {
+      if (node.tagName === 'H3') {
+        box = document.createElement('section'); box.className = 'shop-box';
+        grid = document.createElement('div'); grid.className = 'garage-grid';
+        list.appendChild(box); box.append(node, grid);
+      } else if (grid) grid.appendChild(node);
+    });
+  }
+
+  function useBoosts() {
+    const take = k => progress.boosts[k] > 0 && progress.boosts[k]-- > 0;
+    game.shieldActive = take('shield');
+    game.coinMult = take('double') ? 2 : 1;
+    saveProgress();
+  }
+  function revive() {
+    if (revived || gameState !== STATE.GAMEOVER) return;
+    if (progress.totalCoins < 100) { showToast('Revive costs 100 coins'); return; }
+    progress.totalCoins -= 100;
+    revived = true; runBanked = false;
+    game.shieldInvuln = 2.5; game.shakeTime = 0;
+    saveProgress(); setState(STATE.PLAYING);
   }
 
   function resetRun() {
@@ -3261,6 +3466,7 @@
     game.maxCombo = 1;
     game.coins = 0;
     game.nearMisses = 0;
+    game.chain = 0;
     game.shieldActive = false;
     game.shieldInvuln = 0;
     game.magnetTimer = 0;
@@ -3272,8 +3478,8 @@
     game.isAirborne = false;
     game.spawnTimer = 0.6;
     game.coinTimer = 0.4;
-    game.powerupTimer = 5.0;
-    game.rampTimer = 9.0;
+    game.powerupTimer = 2.5;
+    game.rampTimer = 5.0;
     game.shakeTime = 0;
 
     trafficPool.forEach(t => { t.active = false; t.mesh.visible = false; t.nearMissed = false; t.triggered = false; t.laneChangeState = 0; });
@@ -3290,7 +3496,7 @@
   }
 
   function addCombo(amount = 1) {
-    game.combo = Math.min(8, game.combo + amount);
+    game.combo = Math.min(10, game.combo + amount);
     game.maxCombo = Math.max(game.maxCombo, game.combo);
     if (amount > 0) missionBase.comboPeak = Math.max(missionBase.comboPeak, game.combo);
     game.comboTimer = 4.4;
@@ -3322,7 +3528,7 @@
 
     for (let k = 0; k < maxToAdd; k++) {
       if (occ.size >= 2) break;
-      const candidates = trafficPool.filter(t => !t.active);
+      const candidates = trafficPool.filter(t => !t.active && t.kind !== 'oil');
       if (!candidates.length) break;
 
       const item = candidates[Math.floor(Math.random() * candidates.length)];
@@ -3421,8 +3627,9 @@
       document.documentElement.style.setProperty('--touch-side', '12px');
     }
 
-    const showButtons = settings.touchMode === 'on' || (settings.touchMode === 'auto' && isTouchDevice);
-    el('touch-controls').classList.toggle('playing', gameState === STATE.PLAYING && showButtons);
+    const showButtons = settings.touchMode === 'on' || (settings.touchMode === 'auto' && isMobile);
+    el('touch-gas').classList.toggle('hidden-btn', !isMobile);
+    el('touch-controls').classList.toggle('playing', gameState === STATE.PLAYING && (showButtons || isMobile));
     el('touch-steer-group').classList.toggle('hidden-steer', !showButtons);
     el('touch-brake').classList.toggle('hidden-btn', !showButtons);
     el('touch-nitro').classList.toggle('hidden-btn', !showButtons);
@@ -3494,6 +3701,7 @@
     postMat.uniforms.uEnableDOF.value = settings.dof ? 1.0 : 0.0;
     postMat.uniforms.uEnableGrading.value = settings.grading ? 1.0 : 0.0;
 
+    needsRender = true;
     el('fps-badge').classList.toggle('visible', settings.showFps);
     applyTouchLayout();
   }
@@ -3511,7 +3719,7 @@
   // Aggressive Auto-Quality FPS Manager (targets >= 30 FPS on low-end, 60 FPS on high-end)
   const perfMon = {
     emaFps: 60,
-    targetFps: isLikelyHighEnd ? 58 : 32,
+    targetFps: isLikelyHighEnd ? 58 : 52,
     checkTimer: 0,
     stableUpTimer: 0,
     uiTimer: 0
@@ -3521,6 +3729,7 @@
     // Progressively shed the costliest GPU features until stable >= targetFps
     if (settings.reflections) { settings.reflections = false; return true; }
     if (settings.dof) { settings.dof = false; return true; }
+    if (settings.resScale > 0.7) { settings.resScale = Math.max(0.7, +(settings.resScale - 0.15).toFixed(2)); return true; }
     if (settings.volumetric) { settings.volumetric = false; return true; }
     if (settings.displacement) { settings.displacement = false; return true; }
     if (settings.grading) { settings.grading = false; return true; }
@@ -3578,9 +3787,11 @@
      HUD, GARAGE & SINGLE-POPUP OVERLAY MANAGEMENT
      ========================================================================= */
   function renderGarage() {
-    el('garage-coins').textContent = `🪙 ${progress.totalCoins.toLocaleString()}`;
+    el('garage-coins').textContent = `💰 ${progress.totalCoins.toLocaleString()}`;
     const list = el('garage-list');
     list.innerHTML = '';
+    renderShop(list);
+    const h = document.createElement('h3'); h.className = 'shop-head'; h.textContent = '🏍 Bikes'; list.appendChild(h);
     BIKES.forEach(bk => {
       const unlocked = progress.unlockedBikes.includes(bk.id);
       const selected = progress.selectedBike === bk.id;
@@ -3590,7 +3801,7 @@
       card.innerHTML = `
         <div class="bike-swatch" style="background:${bk.swatch};"></div>
         <div class="bike-name">${bk.name}</div>
-        <div class="bike-perk">${styleLabels[bk.style] || 'Moto'} · ${bk.cost === 0 ? 'Starter Bike' : '🪙 ' + bk.cost + ' Coins'}</div>
+        <div class="bike-perk">${styleLabels[bk.style] || 'Moto'} · ${bk.cost === 0 ? 'Starter Bike' : '💰 ' + bk.cost + ' Coins'}</div>
       `;
       const btn = document.createElement('button');
       btn.className = 'btn btn-small ' + (selected ? 'btn-secondary' : 'btn-primary');
@@ -3608,7 +3819,7 @@
           showToast(`${bk.name} equipped!`);
         });
       } else {
-        btn.textContent = `BUY · 🪙 ${bk.cost}`;
+        btn.textContent = `BUY · 💰 ${bk.cost}`;
         btn.addEventListener('click', () => {
           AudioEngine.init();
           if (progress.totalCoins >= bk.cost) {
@@ -3629,28 +3840,36 @@
       card.appendChild(btn);
       list.appendChild(card);
     });
+    boxSections(list);
+  }
+
+  function setText(id, value) {
+    const node = el(id);
+    const v = String(value);
+    if (node._v !== v) { node._v = v; node.textContent = v; }
   }
 
   function updateHud() {
-    el('hud-score').textContent = Math.floor(game.score).toLocaleString();
-    el('hud-best').textContent = Math.max(progress.highScore, Math.floor(game.score)).toLocaleString();
-    el('hud-dist').textContent = `${Math.floor(game.distance)}m`;
-    el('hud-coins').textContent = String(game.coins);
-    el('hud-level').textContent = `LVL ${game.level}`;
-    el('hud-speed').textContent = String(Math.round(game.speed * 4.2));
+    setText('hud-score', Math.floor(game.score).toLocaleString());
+    setText('hud-best', Math.max(progress.highScore, Math.floor(game.score)).toLocaleString());
+    setText('hud-dist', `${Math.floor(game.distance)}m`);
+    setText('hud-coins', String(game.coins));
+    setText('hud-level', `LVL ${game.level}`);
+    setText('hud-speed', String(Math.round(game.speed * 4.2)));
 
-    el('hud-combo').textContent = `x${game.combo}`;
+    setText('hud-combo', `x${game.combo}`);
     el('hud-combo-pill').classList.toggle('active', game.combo > 1);
     el('hud-combo-bar').style.width = `${Math.min(100, (game.comboTimer / 4.4) * 100)}%`;
 
     const { m, cur, pct } = getMissionProgress();
-    el('hud-mission-text').textContent = `${m.text} (${Math.min(cur, m.target)}/${m.target})`;
+    setText('hud-mission-text', m.text);
+    setText('hud-mission-count', `${cur}/${m.target}`);
     el('hud-mission-bar').style.width = `${pct}%`;
 
     const nFill = el('hud-nitro-fill');
     nFill.style.width = `${Math.max(0, Math.min(100, game.nitro))}%`;
     nFill.classList.toggle('boosting', game.isBoosting);
-    el('hud-nitro-status').textContent = game.isBoosting ? 'BOOST' : (game.nitro >= 15 ? 'READY' : 'WAIT');
+    setText('hud-nitro-status', game.isBoosting ? 'BOOST' : (game.nitro >= 15 ? 'READY' : 'WAIT'));
 
     // Active powerup chips
     const strip = el('powerup-strip');
@@ -3658,12 +3877,13 @@
     if (game.shieldActive) html += `<span class="pu-badge shield">🛡 SHIELD</span>`;
     if (game.magnetTimer > 0) html += `<span class="pu-badge magnet">🧲 MAGNET ${game.magnetTimer.toFixed(1)}s</span>`;
     if (game.slowMoTimer > 0) html += `<span class="pu-badge slowmo">⏱ SLOW-MO ${game.slowMoTimer.toFixed(1)}s</span>`;
-    if (strip.innerHTML !== html) strip.innerHTML = html;
+    if (strip._html !== html) { strip._html = html; strip.innerHTML = html; }
   }
 
   function hideAllOverlays() {
     el('menu-overlay').classList.add('hidden');
     el('garage-overlay').classList.add('hidden');
+    el('daily-overlay').classList.add('hidden');
     el('pause-overlay').classList.add('hidden');
     el('gameover-overlay').classList.add('hidden');
     el('settings-overlay').classList.add('hidden');
@@ -3671,29 +3891,33 @@
 
   function setState(next) {
     gameState = next;
+    needsRender = true;
+    const paused = next === STATE.PAUSED;
+    el('btn-hud-pause').innerHTML = paused ? '▶<span class="btn-lbl">Resume</span>' : '⏸<span class="btn-lbl">Pause</span>';
     hideAllOverlays();
+    renderMissionCards();
     if (next === STATE.MENU) {
       el('menu-overlay').classList.remove('hidden');
       el('menu-best').textContent = progress.highScore.toLocaleString();
-      el('menu-coins').textContent = `🪙 ${progress.totalCoins.toLocaleString()}`;
-      const m = getCurrentMission();
-      el('menu-mission').textContent = `${m.text} — Reward: +${m.reward} Coins`;
+      el('menu-coins').textContent = `💰 ${progress.totalCoins.toLocaleString()}`;
+    } else if (next === STATE.DAILY) {
+      renderDaily();
+      el('daily-overlay').classList.remove('hidden');
     } else if (next === STATE.GARAGE) {
       renderGarage();
       el('garage-overlay').classList.remove('hidden');
     } else if (next === STATE.PAUSED) {
-      const { m, cur } = getMissionProgress();
-      el('pause-mission').textContent = `${m.text} (${Math.min(cur, m.target)}/${m.target}) · +${m.reward} 🪙`;
       el('pause-overlay').classList.remove('hidden');
     } else if (next === STATE.GAMEOVER) {
       el('gameover-overlay').classList.remove('hidden');
     }
 
-    el('hud').classList.toggle('hidden', next === STATE.MENU || next === STATE.GARAGE);
+    el('hud').classList.toggle('hidden', next === STATE.MENU || next === STATE.GARAGE || next === STATE.DAILY);
+    el('btn-revive').classList.toggle('hidden', revived);
     applyTouchLayout();
 
     if (next !== STATE.PLAYING) {
-      input.left = input.right = input.up = input.down = input.nitro = input.longPressNitro = input.swipeBrakeHold = false;
+      input.left = input.right = input.up = input.down = input.gas = input.nitro = input.longPressNitro = input.swipeBrakeHold = false;
       clearTimeout(longPressTimer);
       AudioEngine.updateEngine(0, false, false, false);
     }
@@ -3702,7 +3926,11 @@
   function startGame() {
     AudioEngine.init();
     AudioEngine.playClick();
+    bankRun();
     resetRun();
+    useBoosts();
+    bankedCoins = 0; revived = false; runBanked = false;
+    updateHud();
     setState(STATE.PLAYING);
   }
 
@@ -3711,9 +3939,7 @@
     game.shakeTime = 0.42;
     const finalScore = Math.floor(game.score);
     const isRecord = finalScore > progress.highScore && finalScore > 0;
-    if (isRecord) progress.highScore = finalScore;
-    progress.totalCoins += game.coins;
-    saveProgress();
+    bankRun();
 
     el('go-new-record').classList.toggle('hidden', !isRecord);
     el('go-reason').textContent = reason;
@@ -3920,6 +4146,20 @@
     saveSettings();
   });
 
+  // Show only the settings that apply to this device
+  const touchSection = el('opt-touch-mode').closest('.settings-section');
+  if (!isMobile) {
+    touchSection.insertAdjacentHTML('afterend', `<div class="settings-section"><div class="section-title">Keyboard Controls</div>
+      <p class="game-sub">← → or A D: steer · ↑ or W: speed up · ↓ or S: brake · Space: nitro · P or Esc: pause · R: restart</p></div>`);
+    touchSection.style.display = 'none';
+  }
+  el('opt-autogas').checked = !!settings.autoGas;
+  el('opt-autogas').addEventListener('change', e => { settings.autoGas = e.target.checked; saveSettings(); });
+  el('btn-daily').addEventListener('click', () => { AudioEngine.init(); setState(STATE.DAILY); });
+  el('btn-daily-close').addEventListener('click', () => setState(STATE.MENU));
+  el('btn-daily-done').addEventListener('click', () => setState(STATE.MENU));
+  el('btn-revive').addEventListener('click', revive);
+
   // Main UI Button Wiring
   el('btn-play').addEventListener('click', startGame);
   el('btn-garage').addEventListener('click', () => { AudioEngine.init(); AudioEngine.playClick(); setState(STATE.GARAGE); });
@@ -3934,7 +4174,7 @@
   el('btn-resume').addEventListener('click', () => { AudioEngine.playClick(); setState(STATE.PLAYING); });
   el('btn-pause-restart').addEventListener('click', startGame);
   el('btn-restart').addEventListener('click', startGame);
-  el('btn-pause-menu').addEventListener('click', () => { AudioEngine.playClick(); setState(STATE.MENU); });
+  el('btn-pause-menu').addEventListener('click', () => { AudioEngine.playClick(); bankRun(); setState(STATE.MENU); });
   el('btn-go-menu').addEventListener('click', () => { AudioEngine.playClick(); setState(STATE.MENU); });
   el('btn-hud-sound').addEventListener('click', () => {
     AudioEngine.init();
@@ -3954,7 +4194,7 @@
     if (e.code === 'Space') { if (gameState === STATE.PLAYING) e.preventDefault(); input.nitro = true; }
     if (e.code === 'KeyP' || e.code === 'Escape') {
       if (!el('settings-overlay').classList.contains('hidden')) closeSettings();
-      else if (gameState === STATE.GARAGE) setState(STATE.MENU);
+      else if (gameState === STATE.GARAGE || gameState === STATE.DAILY) setState(STATE.MENU);
       else if (gameState === STATE.PLAYING) setState(STATE.PAUSED);
       else if (gameState === STATE.PAUSED) setState(STATE.PLAYING);
     }
@@ -3985,6 +4225,7 @@
   bindTouchHold('touch-right', 'right');
   bindTouchHold('touch-brake', 'down');
   bindTouchHold('touch-nitro', 'nitro');
+  bindTouchHold('touch-gas', 'gas');
 
   // Swipe Steering + Long-Press (without moving) or Swipe Up for Nitro + Swipe Down & Hold for Brake
   let swipeActive = false, swipeId = null, swipeStartX = 0, swipeLastX = 0, swipeStartY = 0, longPressTimer = null, movedBeforeLongPress = false;
@@ -4054,7 +4295,15 @@
   canvas.addEventListener('pointerup', endSwipe);
   canvas.addEventListener('pointercancel', endSwipe);
 
-  window.addEventListener('resize', applyGraphicsSettings);
+  let resizeTimer = 0;
+  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(applyGraphicsSettings, 150); });
+  const autoPause = () => {
+    input.left = input.right = input.up = input.down = input.nitro = false;
+    if (gameState === STATE.PLAYING) setState(STATE.PAUSED);
+  };
+  window.addEventListener('blur', autoPause);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+  window.addEventListener('pagehide', bankRun);
 
   /* =========================================================================
      MAIN GAMEPLAY LOOP
@@ -4113,7 +4362,7 @@
     }
 
     let targetSpeed = cruiseSpeed;
-    if (input.up) targetSpeed = maxSpeed;
+    if (input.up || (isMobile && (input.gas || settings.autoGas))) targetSpeed = maxSpeed;
     if (isBraking) targetSpeed = Math.max(22, cruiseSpeed * 0.65);
     if (game.isBoosting) targetSpeed = Math.min(82, maxSpeed * 1.25);
 
@@ -4129,7 +4378,7 @@
       steer += Math.sin(nowSec * 16) * 0.55 * game.oilSlideDir;
     }
 
-    const steerRate = (14.4 + distScale * 2.0) * bikeSpec.speedMult;
+    const steerRate = (14.4 + distScale * 2.0) * bikeSpec.speedMult * bikeSpec.handle;
     game.playerVX += (steer * steerRate - game.playerVX) * (1 - Math.exp(-11 * dt));
     game.playerX += game.playerVX * dt;
 
@@ -4203,7 +4452,7 @@
 
     if (game.combo > 1) {
       game.comboTimer -= dt;
-      if (game.comboTimer <= 0) { game.combo = 1; game.comboTimer = 0; }
+      if (game.comboTimer <= 0) { game.combo = 1; game.comboTimer = 0; game.chain = 0; }
     }
 
     roadDiffuseTex.offset.y = (roadDiffuseTex.offset.y + dz * 0.054) % 1;
@@ -4241,19 +4490,19 @@
     game.coinTimer -= simDt;
     if (game.coinTimer <= 0) {
       spawnCoinLine();
-      game.coinTimer = 1.9 + Math.random() * 1.3;
+      game.coinTimer = 1.2 + Math.random() * 0.8;
     }
 
     game.powerupTimer -= dt;
     if (game.powerupTimer <= 0) {
       spawnPowerup();
-      game.powerupTimer = 6.5 + Math.random() * 4.5;
+      game.powerupTimer = 3.5 + Math.random() * 2.5;
     }
 
     game.rampTimer -= dt;
     if (game.rampTimer <= 0) {
       spawnJumpRamp();
-      game.rampTimer = 10.5 + Math.random() * 6.0;
+      game.rampTimer = 6.5 + Math.random() * 4.0;
     }
 
     // Update Jump / Flip Ramps
@@ -4360,6 +4609,7 @@
         if (edgeGap >= 0 && edgeGap < 1.38) {
           t.nearMissed = true;
           game.nearMisses++;
+          game.chain = (game.combo > 1 ? game.chain || 0 : 0) + 1;
           addCombo(1);
           const bonus = 150 * game.combo;
           game.score += bonus;
@@ -4391,7 +4641,7 @@
       if (Math.abs(c.mesh.position.z) < 1.5 && Math.abs(c.mesh.position.x - game.playerX) < 1.2) {
         c.active = false;
         c.mesh.visible = false;
-        game.coins++;
+        game.coins += game.coinMult || 1;
         addCombo(0);
         game.score += 50 * game.combo;
         game.nitro = Math.min(100, game.nitro + 6);
@@ -4426,8 +4676,9 @@
     }
 
     checkMissionComplete();
+    hudTimer += dt;
     AudioEngine.updateEngine(Math.max(0, Math.min(1, (game.speed - 20) / 72)), game.isBoosting, true, game.slowMoTimer > 0);
-    updateHud();
+    if (hudTimer >= 0.08) { hudTimer = 0; updateHud(); }
   }
 
   function updateAttractCamera(dt, nowSec) {
@@ -4450,9 +4701,12 @@
     bikeLeanGroup.rotation.z = -Math.cos(nowSec * 0.55) * 0.14;
     riderGroup.rotation.z = bikeLeanGroup.rotation.z * 0.35;
 
+    if (camera.fov !== 62) { camera.fov = 62; camera.updateProjectionMatrix(); }
     camera.position.set(playerGroup.position.x * 0.6 + Math.sin(nowSec * 0.32) * 1.1, 2.35, 5.7);
     camera.lookAt(playerGroup.position.x * 0.4, 1.0, -18);
   }
+
+  let needsRender = true, frameNo = 0, hudTimer = 0;
 
   function renderFrame(nowSec) {
     puddleReflectMat.uniforms.uTime.value = nowSec;
@@ -4460,7 +4714,7 @@
     postMat.uniforms.uNitroFX.value = game.isBoosting && gameState === STATE.PLAYING ? 1.0 : 0.0;
     postMat.uniforms.uSlowMoFX.value = game.slowMoTimer > 0 && gameState === STATE.PLAYING ? 1.0 : 0.0;
 
-    if (settings.reflections) {
+    if (settings.reflections && (needsRender || (++frameNo & 1) === 0)) {
       reflectCam.position.copy(camera.position);
       reflectCam.position.y = -camera.position.y + 0.04;
       reflectCam.rotation.copy(camera.rotation);
@@ -4500,11 +4754,15 @@
 
     if (gameState === STATE.PLAYING) {
       updateGameplay(dt, nowSec);
-    } else if (gameState === STATE.MENU || gameState === STATE.GARAGE) {
+    } else if (gameState === STATE.MENU || gameState === STATE.GARAGE || gameState === STATE.DAILY) {
       updateAttractCamera(dt, nowSec);
     }
 
-    renderFrame(nowSec);
+    // A frozen screen (paused / game over) is only redrawn when something changes
+    if (needsRender || (gameState !== STATE.PAUSED && gameState !== STATE.GAMEOVER)) {
+      renderFrame(nowSec);
+      needsRender = false;
+    }
   }
 
   window.addEventListener('load', () => {
