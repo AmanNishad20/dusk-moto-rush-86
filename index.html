@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Dusk Moto Rush '86 — Endless 3D Retro Bike Racer</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
   :root {
     --amber: #f59e0b;
@@ -19,7 +18,7 @@
     --text-main: #fff8f0;
     --text-muted: #cab8a8;
     --touch-scale: 1;
-    --touch-opacity: 0.78;
+    --touch-opacity: 0.8;
     --touch-bottom: 14px;
     --touch-side: 14px;
   }
@@ -967,12 +966,15 @@
     color: #fff;
   }
 
-  .tilt-status {
-    font-size: 11px;
-    color: #7dd3fc;
-    margin-top: 4px;
-    line-height: 1.35;
-  }
+  .popup-back { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(8,9,20,0.72); }
+  .popup-back[hidden], #countdown[hidden] { display: none; }
+  .popup-box { width: min(340px, 100%); background: #171a30; border: 1px solid var(--amber); border-radius: 16px; padding: 20px; text-align: center; color: #fff; }
+  .popup-box h3 { margin: 0 0 8px; font-size: 18px; }
+  .popup-box p { margin: 0 0 16px; font-size: 14px; line-height: 1.5; }
+  .popup-box .btn { width: 100%; margin-top: 8px; }
+  #countdown { position: fixed; inset: 0; z-index: 15; display: flex; align-items: center; justify-content: center; pointer-events: none; font-size: 120px; font-weight: 900; color: #fde047; text-shadow: 0 4px 30px rgba(0,0,0,0.8); }
+
+  #btn-revive:disabled, .bike-card .btn:disabled { opacity: .55; cursor: default; }
 
   .toast {
     position: fixed;
@@ -1044,6 +1046,28 @@
   #daily-list .bike-card.todo { border: 2px solid #facc15; background: rgba(250,204,21,.12); }
   #daily-list .bike-card.ready { border: 2px solid #4ade80; }
   #daily-list .bike-card.claimed { opacity: .5; }
+  #touch-drive-group { flex-direction: column; align-items: flex-end; gap: 10px; }
+  #touch-drive-group .gas-touch { width: calc(88px * var(--touch-scale)); height: calc(88px * var(--touch-scale)); transform: none; margin: 0; border-radius: 50%; }
+  #touch-drive-group .gas-touch.pressed { transform: scale(.93); }
+  #touch-drive-group .nitro-touch { width: calc(66px * var(--touch-scale)); height: calc(66px * var(--touch-scale)); margin-right: calc(40px * var(--touch-scale)); border-radius: 50%; }
+  #touch-drive-group { display: grid; grid-template-columns: auto auto; align-items: end; column-gap: 12px; }
+  #touch-drive-group .nitro-touch { grid-row: 1; grid-column: 1 / 3; justify-self: end; }
+  #touch-drive-group #touch-brake { grid-row: 2; grid-column: 1; }
+  #touch-drive-group .gas-touch { grid-row: 2; grid-column: 2; }
+  @media (pointer: coarse) {
+    #menu-overlay .controls-hint { display: none; }
+    body.touch-active .hud-bottom { margin-bottom: 0; }
+    .gauges-wrap .speed-card { min-width: 58px; }
+    .gauges-wrap .nitro-card { width: 90px; }
+  }
+  #menu-overlay .touch-hint { display: none; }
+  @media (pointer: coarse) { #menu-overlay .touch-hint { display: flex; } }
+  body.hand-left #touch-controls { flex-direction: row-reverse; }
+  body.hand-left #touch-drive-group .gas-touch { grid-column: 1; }
+  body.hand-left #touch-drive-group #touch-brake { grid-column: 2; }
+  body.hand-left #touch-drive-group .nitro-touch { justify-self: start; margin: 0 0 0 calc(40px * var(--touch-scale)); }
+  body.hand-left .hud-bottom { justify-content: flex-end; }
+  #btn-play:disabled { opacity: .6; cursor: wait; }
 </style>
 </head>
 <body>
@@ -1125,13 +1149,11 @@
 <!-- Touch Controls (Nitro stays visible even when steering buttons are hidden) -->
 <div id="touch-controls">
   <div class="touch-group" id="touch-steer-group">
-    <button class="touch-btn" id="touch-left" aria-label="Steer Left">◀<span>LEFT</span></button>
-    <button class="touch-btn" id="touch-right" aria-label="Steer Right">▶<span>RIGHT</span></button>
   </div>
-  <div class="touch-group">
+  <div class="touch-group" id="touch-drive-group">
+    <button class="touch-btn nitro-touch" id="touch-nitro" aria-label="Nitro Boost">⚡<span>NITRO</span></button>
     <button class="touch-btn" id="touch-brake" aria-label="Brake">▼<span>BRAKE</span></button>
     <button class="touch-btn gas-touch" id="touch-gas" aria-label="Accelerate">▲<span>GAS</span></button>
-    <button class="touch-btn nitro-touch" id="touch-nitro" aria-label="Nitro Boost">⚡<span>NITRO</span></button>
   </div>
 </div>
 
@@ -1140,16 +1162,16 @@
   <div class="panel">
     <div class="title-badge">Retro 1986 Sunset Highway</div>
     <h1 class="game-title">DUSK MOTO RUSH</h1>
-    <p class="game-sub">Blast down a neon-lit 80s canyon highway past diners, palms and classic traffic. Collect coins, trigger powerups, complete missions and unlock superbikes.</p>
+    <p class="game-sub">Chase the sunset, thread the traffic, own the highway. Grab coins, beat daily missions and unlock superbikes.</p>
 
     <div class="menu-meta-grid">
       <div class="best-banner">
         <span class="hud-label">Saved High Score</span>
-        <span class="val" id="menu-best">0</span>
+        <span class="val" id="menu-best">…</span>
       </div>
       <div class="best-banner">
         <span class="hud-label">Coin Bank</span>
-        <span class="val" id="menu-coins" style="color:#fde047;">💰 0</span>
+        <span class="val" id="menu-coins" style="color:#fde047;">💰 …</span>
       </div>
     </div>
 
@@ -1164,18 +1186,25 @@
     </div>
 
     <div class="menu-grid">
-      <button class="btn btn-primary" id="btn-play">🏁 RIDE NOW</button>
+      <button class="btn btn-primary" id="btn-play" disabled>⏳ LOADING…</button>
       <button class="btn btn-secondary" id="btn-daily">📅 MISSIONS</button>
       <button class="btn btn-secondary" id="btn-menu-settings">⚙️ SETTINGS</button>
       <button class="btn btn-secondary" id="btn-garage">🏍 GARAGE</button>
     </div>
 
     <div class="controls-hint">
-      <span><span class="kbd">A/D</span> <span class="kbd">◀/▶</span> Steer</span>
-      <span><span class="kbd">SPACE</span> / <span class="kbd">Hold</span> / <span class="kbd">Swipe ▲</span> Nitro</span>
-      <span><span class="kbd">Swipe ▼ Hold</span> Brake</span>
-      <span><span class="kbd">Buttons</span> / <span class="kbd">Swipe</span> / <span class="kbd">Tilt</span></span>
+      <span><span class="kbd">◀ ▶</span> or <span class="kbd">A D</span> Steer</span>
+      <span><span class="kbd">▲</span> or <span class="kbd">W</span> Speed up</span>
+      <span><span class="kbd">▼</span> or <span class="kbd">S</span> Brake</span>
+      <span><span class="kbd">SPACE</span> Nitro</span>
       <span><span class="kbd">P</span> Pause</span>
+    </div>
+    <div class="controls-hint touch-hint">
+      <span><span class="kbd">SWIPE ◀ ▶</span> Steer</span>
+      <span><span class="kbd">▲ GAS</span> Speed up</span>
+      <span><span class="kbd">▼ BRAKE</span> Slow down</span>
+      <span><span class="kbd">⚡ NITRO</span> Boost</span>
+      <span><span class="kbd">⏸</span> Pause (top bar)</span>
     </div>
   </div>
 </div>
@@ -1325,22 +1354,21 @@
       <div class="setting-row">
         <div>
           <label for="opt-btn-opacity">Button Opacity</label>
-          <small id="opt-btn-opacity-val">78%</small>
+          <small id="opt-btn-opacity-val">80%</small>
         </div>
-        <input type="range" id="opt-btn-opacity" min="0.35" max="1.0" step="0.05" value="0.78">
+        <input type="range" id="opt-btn-opacity" min="0.35" max="1.0" step="0.05" value="0.8">
       </div>
       <div class="setting-row">
-        <label for="opt-btn-pos">Button Position</label>
-        <select id="opt-btn-pos" class="ui-select">
-          <option value="bottom">Bottom Corners</option>
-          <option value="mid">Raised (Thumb Zone)</option>
-          <option value="compact">Inward Compact</option>
+        <div>
+          <label for="opt-hand">Button Side</label>
+          <small>Where Gas, Brake and Nitro sit</small>
+        </div>
+        <select id="opt-hand" class="ui-select">
+          <option value="right">Right hand</option>
+          <option value="left">Left hand</option>
         </select>
       </div>
-      <div class="setting-row">
-        <div><label for="opt-autogas">Auto gas</label><small>Stay at full speed without holding GAS</small></div>
-        <label class="switch"><input type="checkbox" id="opt-autogas"><span class="slider-toggle"></span></label>
-      </div>
+      
       <div class="setting-row">
         <div>
           <label for="opt-swipe">Swipe / Drag Steering</label>
@@ -1348,24 +1376,6 @@
         </div>
         <label class="switch"><input type="checkbox" id="opt-swipe"><span class="slider-toggle"></span></label>
       </div>
-      <div class="setting-row">
-        <div>
-          <label for="opt-tilt">Tilt Steering (Gyro)</label>
-          <small>Requests sensor permission on tap</small>
-        </div>
-        <label class="switch"><input type="checkbox" id="opt-tilt"><span class="slider-toggle"></span></label>
-      </div>
-      <div class="setting-row">
-        <div>
-          <label for="opt-tilt-sens">Tilt Sensitivity</label>
-          <small id="opt-tilt-val">1.0x</small>
-        </div>
-        <div style="display:flex; align-items:center; gap:6px;">
-          <input type="range" id="opt-tilt-sens" min="0.5" max="2.0" step="0.1" value="1.0" style="width:92px;">
-          <button class="btn btn-secondary btn-small" id="btn-calibrate-tilt">Calibrate</button>
-        </div>
-      </div>
-      <div class="tilt-status" id="tilt-status"></div>
     </div>
 
     <div class="btn-row">
@@ -1375,7 +1385,51 @@
 </div>
 
 <div class="toast" id="toast"></div>
+<div id="countdown" aria-live="assertive" hidden></div>
+<div class="popup-back" id="popup" hidden>
+  <div class="popup-box" role="alertdialog" aria-modal="true" aria-labelledby="popup-title" aria-describedby="popup-msg">
+    <h3 id="popup-title"></h3>
+    <p id="popup-msg"></p>
+    <button class="btn btn-primary" id="popup-ok">OK</button>
+    <button class="btn btn-secondary" id="popup-reload">RELOAD GAME</button>
+  </div>
+</div>
 
+<script>
+/* Popup + global error handling. Loaded first so it also catches start-up errors. */
+(() => {
+  const $ = id => document.getElementById(id);
+  const close = () => { $('popup').hidden = true; };
+  window.showPopup = (title, msg, canReload) => {
+    $('popup-title').textContent = title;
+    $('popup-msg').textContent = msg;
+    $('popup-reload').hidden = !canReload;
+    $('popup').hidden = false;
+    $('popup-ok').focus();
+  };
+  $('popup-ok').addEventListener('click', close);
+  $('popup-reload').addEventListener('click', () => location.reload());
+
+  // While the popup is open, keys must not start or restart a race behind it
+  window.addEventListener('keydown', e => {
+    if ($('popup').hidden) return;
+    e.stopImmediatePropagation();
+    if (e.code === 'Escape') close();
+  }, true);
+
+  let lastError = 0;
+  window.reportError_ = err => {
+    console.error(err);
+    if (Date.now() - lastError < 10000) return; // no popup spam
+    lastError = Date.now();
+    window.showPopup('Something went wrong', 'The game hit a problem. Press OK to continue, or reload if it keeps happening.', true);
+  };
+  window.addEventListener('error', e => { window.reportError_(e.error || e.message); e.preventDefault(); });
+  window.addEventListener('unhandledrejection', e => { window.reportError_(e.reason); e.preventDefault(); });
+})();
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="document.getElementById('btn-play').textContent='Load failed. Reload page'; showPopup('Game could not load', 'Check your internet connection, then reload.', true)"></script>
 <script>
 (() => {
   'use strict';
@@ -1560,12 +1614,10 @@
     volume: 0.75,
     touchMode: 'auto',
     btnSize: 1.0,
-    btnOpacity: 0.78,
+    btnOpacity: 0.8,
     btnPos: 'bottom',
     swipeEnabled: true,
-    tiltEnabled: false,
-    tiltSensitivity: 1.0,
-    tiltOffset: 0
+    hand: 'right'
   };
 
   function loadPersisted() {
@@ -1587,17 +1639,18 @@
       const rawCfg = localStorage.getItem(STORAGE_KEY_CFG);
       if (rawCfg) {
         Object.assign(settings, JSON.parse(rawCfg));
+        if (settings.btnOpacity === 0.78) settings.btnOpacity = 0.8; // old default
         if (!['auto', 'low', 'medium', 'high'].includes(settings.preset)) settings.preset = 'auto';
       }
     } catch (e) {}
   }
 
   function saveProgress() {
-    try { localStorage.setItem(STORAGE_KEY_SAVE, JSON.stringify(progress)); } catch (e) {}
+    try { localStorage.setItem(STORAGE_KEY_SAVE, JSON.stringify(progress)); } catch (e) { warnNoSave(); }
   }
 
   function saveSettings() {
-    try { localStorage.setItem(STORAGE_KEY_CFG, JSON.stringify(settings)); } catch (e) {}
+    try { localStorage.setItem(STORAGE_KEY_CFG, JSON.stringify(settings)); } catch (e) { warnNoSave(); }
   }
 
   loadPersisted();
@@ -1619,6 +1672,13 @@
   const el = id => document.getElementById(id);
   const toastEl = el('toast');
   let toastTimer = null;
+
+  let saveWarned = false;
+  function warnNoSave() {
+    if (saveWarned) return;
+    saveWarned = true;
+    showPopup('Progress not saved', 'Your browser is blocking storage, so coins and unlocks will be lost when you close the game.');
+  }
 
   function showToast(msg) {
     toastEl.textContent = msg;
@@ -3244,14 +3304,14 @@
   /* =========================================================================
      GAME STATE, MISSIONS & DIFFICULTY
      ========================================================================= */
-  const STATE = { MENU: 0, PLAYING: 1, PAUSED: 2, GAMEOVER: 3, GARAGE: 4, DAILY: 5 };
+  const STATE = { MENU: 0, PLAYING: 1, PAUSED: 2, GAMEOVER: 3, GARAGE: 4, DAILY: 5, COUNTDOWN: 6 };
+  let countdownLeft = 0; // seconds left before a revived ride starts
   let gameState = STATE.MENU;
   let settingsReturnState = STATE.MENU;
 
   const input = {
     left: false, right: false, up: false, down: false, nitro: false,
     longPressNitro: false, swipeBrakeHold: false,
-    tiltX: 0, rawGamma: 0, tiltReceived: false,
     swipeSteer: 0, swipeNitroTimer: 0
   };
 
@@ -3368,6 +3428,7 @@
       card.className = 'bike-card ' + (!m.done ? 'todo' : m.claimed ? 'claimed' : 'ready');
       card.innerHTML = `<div class="bike-perk">${TIERS[m.i]} · ${m.single ? 'in one ride' : 'adds up across today’s rides'}</div>` + missionRow(m);
       card.appendChild(shopButton(m.claimed ? 'CLAIMED' : 'CLAIM', !m.done || m.claimed, () => {
+        if (!dailyList()[m.i].done) { renderDaily(); return; } // day rolled over
         const d = getDaily();
         d.claimed[m.i] = true;
         progress.totalCoins += m.reward;
@@ -3391,7 +3452,7 @@
   const BOOSTS = { shield: ['Start shield', 60], double: ['Double coins', 120] };
 
   function buy(cost, apply) {
-    if (progress.totalCoins < cost) { showToast(`Need ${cost - progress.totalCoins} more coins!`); return; }
+    if (progress.totalCoins < cost) return;
     progress.totalCoins -= cost;
     apply();
     saveProgress(); AudioEngine.playLevelUp(); applySelectedBikeAppearance(); renderGarage();
@@ -3407,13 +3468,13 @@
     Object.entries(UPGRADES).forEach(([k, [name, effect]]) => {
       const lv = progress.upgrades[k] || 0, cost = 100 * (lv + 1);
       card(name, `${'⭐'.repeat(lv)}${'☆'.repeat(5 - lv)} · ${effect} per level`,
-        shopButton(lv >= 5 ? 'MAXED' : `UPGRADE 💰 ${cost}`, lv >= 5, () => buy(cost, () => { progress.upgrades[k] = lv + 1; })));
+        shopButton(lv >= 5 ? 'MAXED' : `UPGRADE 💰 ${cost}`, lv >= 5 || progress.totalCoins < cost, () => buy(cost, () => { progress.upgrades[k] = lv + 1; })));
     });
     head('🎨 Paint and glow');
     PAINTS.forEach(([name, color]) => {
       const owned = color === null || progress.paints.includes(name), on = progress.paint === color;
       card(name, color === null ? 'Original colours' : `<span style="color:#${color.toString(16).padStart(6, '0')}">●●●</span>`,
-        shopButton(on ? 'EQUIPPED' : owned ? 'SELECT' : 'BUY 💰 150', on, () => buy(owned ? 0 : 150, () => {
+        shopButton(on ? 'EQUIPPED' : owned ? 'SELECT' : 'BUY 💰 150', on || (!owned && progress.totalCoins < 150), () => buy(owned ? 0 : 150, () => {
           if (!owned) progress.paints.push(name);
           progress.paint = color;
         })));
@@ -3421,7 +3482,7 @@
     head('🚀 Boosts for your next run');
     Object.entries(BOOSTS).forEach(([k, [name, cost]]) => {
       card(name, `You have ${progress.boosts[k] || 0} · one used per run`,
-        shopButton(`BUY 💰 ${cost}`, false, () => buy(cost, () => { progress.boosts[k] = (progress.boosts[k] || 0) + 1; })));
+        shopButton(`BUY 💰 ${cost}`, progress.totalCoins < cost, () => buy(cost, () => { progress.boosts[k] = (progress.boosts[k] || 0) + 1; })));
     });
   }
 
@@ -3443,12 +3504,17 @@
     saveProgress();
   }
   function revive() {
-    if (revived || gameState !== STATE.GAMEOVER) return;
-    if (progress.totalCoins < 100) { showToast('Revive costs 100 coins'); return; }
+    if (gameState !== STATE.GAMEOVER) return;
+    if (revived) return;
+    if (progress.totalCoins < 100) return;
     progress.totalCoins -= 100;
     revived = true; runBanked = false;
     game.shieldInvuln = 2.5; game.shakeTime = 0;
-    saveProgress(); setState(STATE.PLAYING);
+    // Remove whatever was hit, plus anything else right around the bike
+    trafficPool.forEach(t => {
+      if (t.active && t.mesh.position.z > -30 && t.mesh.position.z < 12) { t.active = false; t.mesh.visible = false; }
+    });
+    saveProgress(); countdownLeft = 3; setState(STATE.PLAYING);
   }
 
   function resetRun() {
@@ -3614,6 +3680,9 @@
      GRAPHICS SETTINGS, CUSTOM PRESET & TRUE 30+ FPS AUTO SCALER
      ========================================================================= */
   function applyTouchLayout() {
+    settings.touchMode = 'auto';
+    settings.btnPos = 'default';
+    settings.swipeEnabled = true;
     document.documentElement.style.setProperty('--touch-scale', settings.btnSize.toFixed(2));
     document.documentElement.style.setProperty('--touch-opacity', settings.btnOpacity.toFixed(2));
     if (settings.btnPos === 'mid') {
@@ -3634,6 +3703,7 @@
     el('touch-brake').classList.toggle('hidden-btn', !showButtons);
     el('touch-nitro').classList.toggle('hidden-btn', !showButtons);
     document.body.classList.toggle('touch-active', showButtons);
+    document.body.classList.toggle('hand-left', showButtons && settings.hand === 'left');
   }
 
   function applyGraphicsSettings() {
@@ -3820,6 +3890,8 @@
         });
       } else {
         btn.textContent = `BUY · 💰 ${bk.cost}`;
+        btn.disabled = progress.totalCoins < bk.cost;
+        if (btn.disabled) btn.className = 'btn btn-small btn-secondary';
         btn.addEventListener('click', () => {
           AudioEngine.init();
           if (progress.totalCoins >= bk.cost) {
@@ -3831,9 +3903,6 @@
             AudioEngine.playLevelUp();
             renderGarage();
             showToast(`Unlocked ${bk.name}!`);
-          } else {
-            AudioEngine.playClick();
-            showToast(`Need ${bk.cost - progress.totalCoins} more coins!`);
           }
         });
       }
@@ -3890,6 +3959,10 @@
   }
 
   function setState(next) {
+    // A revived ride always gets a fresh 3 second countdown, also after pause or settings
+    if (next === STATE.PLAYING && countdownLeft > 0) { next = STATE.COUNTDOWN; countdownLeft = 3; showCount(3); }
+    if (next === STATE.MENU) countdownLeft = 0;
+    el('countdown').hidden = next !== STATE.COUNTDOWN;
     gameState = next;
     needsRender = true;
     const paused = next === STATE.PAUSED;
@@ -3913,7 +3986,8 @@
     }
 
     el('hud').classList.toggle('hidden', next === STATE.MENU || next === STATE.GARAGE || next === STATE.DAILY);
-    el('btn-revive').classList.toggle('hidden', revived);
+    el('btn-revive').textContent = revived ? 'REVIVE USED' : 'REVIVE 💰 100';
+    el('btn-revive').disabled = revived || progress.totalCoins < 100;
     applyTouchLayout();
 
     if (next !== STATE.PLAYING) {
@@ -3923,9 +3997,21 @@
     }
   }
 
+  function showCount(n) {
+    el('countdown').textContent = String(n);
+    AudioEngine.playClick();
+  }
+  function tickCountdown(dt) {
+    const before = Math.ceil(countdownLeft);
+    countdownLeft = Math.max(0, countdownLeft - dt);
+    if (countdownLeft === 0) setState(STATE.PLAYING);
+    else if (Math.ceil(countdownLeft) !== before) showCount(Math.ceil(countdownLeft));
+  }
+
   function startGame() {
     AudioEngine.init();
     AudioEngine.playClick();
+    countdownLeft = 0;
     bankRun();
     resetRun();
     useBoosts();
@@ -3977,19 +4063,17 @@
     el('opt-btn-size-val').textContent = `${settings.btnSize.toFixed(2)}x`;
     el('opt-btn-opacity').value = settings.btnOpacity;
     el('opt-btn-opacity-val').textContent = `${Math.round(settings.btnOpacity * 100)}%`;
-    el('opt-btn-pos').value = settings.btnPos;
+    el('opt-hand').value = settings.hand;
 
     el('opt-swipe').checked = settings.swipeEnabled;
-    el('opt-tilt').checked = settings.tiltEnabled;
-    el('opt-tilt-sens').value = settings.tiltSensitivity;
-    el('opt-tilt-val').textContent = `${settings.tiltSensitivity.toFixed(1)}x`;
   }
 
   function openSettings(fromState) {
     AudioEngine.init();
     AudioEngine.playClick();
     settingsReturnState = fromState;
-    if (gameState === STATE.PLAYING) {
+    if (gameState === STATE.PLAYING || gameState === STATE.COUNTDOWN) {
+      el('countdown').hidden = true;
       gameState = STATE.PAUSED;
       AudioEngine.updateEngine(0, false, false, false);
     }
@@ -4054,8 +4138,8 @@
     applyTouchLayout();
     saveSettings();
   });
-  el('opt-btn-pos').addEventListener('change', e => {
-    settings.btnPos = e.target.value;
+  el('opt-hand').addEventListener('change', e => {
+    settings.hand = e.target.value;
     applyTouchLayout();
     saveSettings();
   });
@@ -4066,85 +4150,6 @@
     saveSettings();
   });
 
-  // Tilt Steering with Permission Request on Tap, Calibration & Fallback to Swipe
-  function fallbackToSwipe(reason) {
-    settings.tiltEnabled = false;
-    settings.swipeEnabled = true;
-    input.tiltX = 0;
-    el('tilt-status').textContent = `${reason} Switched to Swipe steering.`;
-    syncSettingsUI();
-    saveSettings();
-    showToast(`${reason} Falling back to Swipe.`);
-  }
-
-  window.addEventListener('deviceorientation', e => {
-    if (e.gamma == null) return;
-    input.tiltReceived = true;
-    input.rawGamma = e.gamma;
-    if (!settings.tiltEnabled) { input.tiltX = 0; return; }
-    const adjusted = Math.max(-30, Math.min(30, e.gamma - settings.tiltOffset)) / 22;
-    input.tiltX = Math.abs(adjusted) < 0.06 ? 0 : Math.max(-1, Math.min(1, adjusted * settings.tiltSensitivity));
-  });
-
-  el('opt-tilt').addEventListener('change', async e => {
-    const want = e.target.checked;
-    if (!want) {
-      settings.tiltEnabled = false;
-      input.tiltX = 0;
-      el('tilt-status').textContent = '';
-      saveSettings();
-      return;
-    }
-
-    if (typeof DeviceOrientationEvent === 'undefined') {
-      fallbackToSwipe('Motion sensors are not supported in this browser.');
-      return;
-    }
-
-    if (typeof DeviceOrientationEvent.requestPermission === 'function') {
-      try {
-        const res = await DeviceOrientationEvent.requestPermission();
-        if (res !== 'granted') {
-          fallbackToSwipe('Motion permission was denied by browser/OS.');
-          return;
-        }
-      } catch (err) {
-        fallbackToSwipe('Tilt requires HTTPS and a direct tap to grant motion access.');
-        return;
-      }
-    }
-
-    settings.tiltEnabled = true;
-    settings.tiltOffset = input.rawGamma || 0;
-    el('tilt-status').textContent = 'Tilt active — tap Calibrate while holding phone comfortably.';
-    saveSettings();
-
-    // Verify sensor actually delivers events (e.g. desktop / blocked iframe fallback)
-    const beforeFlag = input.tiltReceived;
-    setTimeout(() => {
-      if (settings.tiltEnabled && !input.tiltReceived && !beforeFlag) {
-        fallbackToSwipe('No gyroscope data detected (device or iframe blocked sensors).');
-      }
-    }, 1100);
-  });
-
-  el('btn-calibrate-tilt').addEventListener('click', () => {
-    AudioEngine.playClick();
-    if (!settings.tiltEnabled) {
-      showToast('Enable Tilt Steering first to calibrate.');
-      return;
-    }
-    settings.tiltOffset = input.rawGamma || 0;
-    saveSettings();
-    el('tilt-status').textContent = `Calibrated neutral angle at ${settings.tiltOffset.toFixed(1)}°.`;
-    showToast('Tilt steering calibrated!');
-  });
-
-  el('opt-tilt-sens').addEventListener('input', e => {
-    settings.tiltSensitivity = parseFloat(e.target.value);
-    el('opt-tilt-val').textContent = `${settings.tiltSensitivity.toFixed(1)}x`;
-    saveSettings();
-  });
 
   // Show only the settings that apply to this device
   const touchSection = el('opt-touch-mode').closest('.settings-section');
@@ -4153,12 +4158,12 @@
       <p class="game-sub">← → or A D: steer · ↑ or W: speed up · ↓ or S: brake · Space: nitro · P or Esc: pause · R: restart</p></div>`);
     touchSection.style.display = 'none';
   }
-  el('opt-autogas').checked = !!settings.autoGas;
-  el('opt-autogas').addEventListener('change', e => { settings.autoGas = e.target.checked; saveSettings(); });
   el('btn-daily').addEventListener('click', () => { AudioEngine.init(); setState(STATE.DAILY); });
   el('btn-daily-close').addEventListener('click', () => setState(STATE.MENU));
   el('btn-daily-done').addEventListener('click', () => setState(STATE.MENU));
   el('btn-revive').addEventListener('click', revive);
+
+  ['opt-touch-mode', 'opt-swipe'].forEach(id => { el(id).closest('.setting-row').style.display = 'none'; });
 
   // Main UI Button Wiring
   el('btn-play').addEventListener('click', startGame);
@@ -4170,7 +4175,7 @@
   el('btn-pause-settings').addEventListener('click', () => openSettings(STATE.PAUSED));
   el('btn-settings-close').addEventListener('click', closeSettings);
   el('btn-settings-done').addEventListener('click', closeSettings);
-  el('btn-hud-pause').addEventListener('click', () => { if (gameState === STATE.PLAYING) { AudioEngine.playClick(); setState(STATE.PAUSED); } });
+  el('btn-hud-pause').addEventListener('click', () => { if (gameState === STATE.PLAYING || gameState === STATE.COUNTDOWN) { AudioEngine.playClick(); setState(STATE.PAUSED); } });
   el('btn-resume').addEventListener('click', () => { AudioEngine.playClick(); setState(STATE.PLAYING); });
   el('btn-pause-restart').addEventListener('click', startGame);
   el('btn-restart').addEventListener('click', startGame);
@@ -4195,7 +4200,7 @@
     if (e.code === 'KeyP' || e.code === 'Escape') {
       if (!el('settings-overlay').classList.contains('hidden')) closeSettings();
       else if (gameState === STATE.GARAGE || gameState === STATE.DAILY) setState(STATE.MENU);
-      else if (gameState === STATE.PLAYING) setState(STATE.PAUSED);
+      else if (gameState === STATE.PLAYING || gameState === STATE.COUNTDOWN) setState(STATE.PAUSED);
       else if (gameState === STATE.PAUSED) setState(STATE.PLAYING);
     }
     if (e.code === 'KeyR' && (gameState === STATE.GAMEOVER || gameState === STATE.PAUSED)) startGame();
@@ -4211,6 +4216,21 @@
     if (e.code === 'Space') input.nitro = false;
   });
 
+  // Refresh daily missions at local midnight, and on return to a sleeping tab
+  let shownDay = dayKey();
+  function refreshIfNewDay() {
+    if (dayKey() === shownDay) return;
+    shownDay = dayKey();
+    getDaily();
+    saveProgress();
+    renderMissionCards();
+    if (gameState === STATE.DAILY) renderDaily();
+    showToast('New daily missions are here!');
+  }
+  setInterval(refreshIfNewDay, 1000);
+  document.addEventListener('visibilitychange', refreshIfNewDay);
+  window.addEventListener('focus', refreshIfNewDay);
+
   // Touch Buttons
   function bindTouchHold(btnId, key) {
     const b = el(btnId);
@@ -4221,8 +4241,8 @@
     b.addEventListener('pointercancel', up);
     b.addEventListener('pointerleave', up);
   }
-  bindTouchHold('touch-left', 'left');
-  bindTouchHold('touch-right', 'right');
+  
+  
   bindTouchHold('touch-brake', 'down');
   bindTouchHold('touch-nitro', 'nitro');
   bindTouchHold('touch-gas', 'gas');
@@ -4240,40 +4260,10 @@
     swipeStartY = e.clientY;
     movedBeforeLongPress = false;
     input.swipeBrakeHold = false;
-    clearTimeout(longPressTimer);
-    longPressTimer = setTimeout(() => {
-      if (swipeActive && !movedBeforeLongPress && !input.swipeBrakeHold && gameState === STATE.PLAYING) {
-        input.longPressNitro = true;
-      }
-    }, 260);
   });
 
   canvas.addEventListener('pointermove', e => {
     if (!swipeActive || e.pointerId !== swipeId || gameState !== STATE.PLAYING) return;
-
-    const totalMove = Math.hypot(e.clientX - swipeStartX, e.clientY - swipeStartY);
-    if (totalMove > 18 && !input.longPressNitro) {
-      movedBeforeLongPress = true;
-      clearTimeout(longPressTimer);
-    }
-
-    const totalDy = e.clientY - swipeStartY;
-    // Swipe down and hold -> brake until released (or dragged back up)
-    if (totalDy > 38) {
-      input.swipeBrakeHold = true;
-      input.longPressNitro = false;
-      clearTimeout(longPressTimer);
-    } else if (totalDy < 18 && input.swipeBrakeHold) {
-      input.swipeBrakeHold = false;
-    }
-
-    // Swipe up -> activate Nitro burst
-    if (totalDy < -44) {
-      input.swipeNitroTimer = 1.25;
-      input.swipeBrakeHold = false;
-      clearTimeout(longPressTimer);
-      swipeStartY = e.clientY;
-    }
 
     if (settings.swipeEnabled) {
       const dx = e.clientX - swipeLastX;
@@ -4299,7 +4289,7 @@
   window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(applyGraphicsSettings, 150); });
   const autoPause = () => {
     input.left = input.right = input.up = input.down = input.nitro = false;
-    if (gameState === STATE.PLAYING) setState(STATE.PAUSED);
+    if (gameState === STATE.PLAYING || gameState === STATE.COUNTDOWN) setState(STATE.PAUSED);
   };
   window.addEventListener('blur', autoPause);
   document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
@@ -4308,7 +4298,7 @@
   /* =========================================================================
      MAIN GAMEPLAY LOOP
      ========================================================================= */
-  let lastTime = 0, rafId = null;
+  let lastTime = 0, rafId = null, frameErrors = 0;
 
   function updateGameplay(dt, nowSec) {
     const bikeSpec = getSelectedBike();
@@ -4362,18 +4352,17 @@
     }
 
     let targetSpeed = cruiseSpeed;
-    if (input.up || (isMobile && (input.gas || settings.autoGas))) targetSpeed = maxSpeed;
+    if (input.up || (isMobile && input.gas)) targetSpeed = maxSpeed;
     if (isBraking) targetSpeed = Math.max(22, cruiseSpeed * 0.65);
     if (game.isBoosting) targetSpeed = Math.min(82, maxSpeed * 1.25);
 
     game.speed += (targetSpeed - game.speed) * Math.min(1, dt * (isBraking ? 5.5 : 3.0));
 
-    // Steering (Keyboard + Touch Buttons + Swipe + Tilt + Oil Slick wobble)
+    // Steering (Keyboard + Touch Buttons + Swipe + Oil Slick wobble)
     let steer = 0;
     if (input.left) steer -= 1;
     if (input.right) steer += 1;
     if (settings.swipeEnabled && Math.abs(input.swipeSteer) > 0.01) steer = Math.max(-1, Math.min(1, steer + input.swipeSteer));
-    if (settings.tiltEnabled && Math.abs(input.tiltX) > 0.01) steer = Math.max(-1, Math.min(1, steer + input.tiltX));
     if (game.oilSlideTimer > 0 && !game.isAirborne) {
       steer += Math.sin(nowSec * 16) * 0.55 * game.oilSlideDir;
     }
@@ -4750,18 +4739,30 @@
     const dt = Math.min(rawDt, 0.05);
     const nowSec = timestamp * 0.001;
 
-    updateAutoQuality(rawDt);
+    try {
+      // A popup opened mid-race pauses the game
+      if (!el('popup').hidden && (gameState === STATE.PLAYING || gameState === STATE.COUNTDOWN)) setState(STATE.PAUSED);
 
-    if (gameState === STATE.PLAYING) {
-      updateGameplay(dt, nowSec);
-    } else if (gameState === STATE.MENU || gameState === STATE.GARAGE || gameState === STATE.DAILY) {
-      updateAttractCamera(dt, nowSec);
-    }
+      updateAutoQuality(rawDt);
 
-    // A frozen screen (paused / game over) is only redrawn when something changes
-    if (needsRender || (gameState !== STATE.PAUSED && gameState !== STATE.GAMEOVER)) {
-      renderFrame(nowSec);
-      needsRender = false;
+      if (gameState === STATE.COUNTDOWN) {
+        tickCountdown(dt);
+      } else if (gameState === STATE.PLAYING) {
+        updateGameplay(dt, nowSec);
+      } else if (gameState === STATE.MENU || gameState === STATE.GARAGE || gameState === STATE.DAILY) {
+        updateAttractCamera(dt, nowSec);
+      }
+
+      // A frozen screen (paused / game over) is only redrawn when something changes
+      if (needsRender || (gameState !== STATE.PAUSED && gameState !== STATE.GAMEOVER)) {
+        renderFrame(nowSec);
+        needsRender = false;
+      }
+      frameErrors = 0;
+    } catch (err) {
+      reportError_(err);
+      // Same failure frame after frame: leave the race safely, keeping the coins
+      if (++frameErrors === 3) { bankRun(); setState(STATE.MENU); }
     }
   }
 
@@ -4769,7 +4770,9 @@
     syncSettingsUI();
     applyGraphicsSettings();
     updateInstancedScenery(0, 0);
-    setState(STATE.MENU);
+    setState(STATE.MENU); // fills in score, coins and missions
+    el('btn-play').disabled = false;
+    el('btn-play').textContent = '🏁 RIDE NOW';
     if (rafId) cancelAnimationFrame(rafId);
     rafId = requestAnimationFrame(loop);
   });
